@@ -1,0 +1,49 @@
+pragma language_version >= 0.23;
+
+import CompactStandardLibrary;
+
+struct CredentialEntry {
+  salaryBand: Uint<8>,
+  performanceTier: Uint<8>,
+  workerCommitment: Bytes<32>
+}
+
+export ledger credentials: Map<Bytes<32>, CredentialEntry>;
+export ledger nextCredentialId: Counter;
+
+witness workerSecret(): Bytes<32>;
+witness credentialBundle(): Bytes<32>;
+
+export circuit workerCommitment(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "dt:worker:"), sk]);
+}
+
+export circuit credentialCommitment(bundle: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "dt:credential:"), bundle]);
+}
+
+export circuit registerCredential(salaryBand: Uint<8>, performanceTier: Uint<8>): [] {
+  const sk = workerSecret();
+  const bundle = credentialBundle();
+  const workCommit = workerCommitment(sk);
+  const credCommit = credentialCommitment(bundle);
+
+  assert(salaryBand >= 1 && salaryBand <= 10, "invalid salary band");
+  assert(performanceTier >= 1 && performanceTier <= 5, "invalid performance tier");
+  assert(!credentials.member(disclose(credCommit)), "credential already registered");
+
+  nextCredentialId.increment(1);
+
+  credentials.insert(disclose(credCommit), CredentialEntry {
+    salaryBand: disclose(salaryBand),
+    performanceTier: disclose(performanceTier),
+    workerCommitment: disclose(workCommit)
+  });
+}
+
+export circuit proveOwnership(targetCredentialCommitment: Bytes<32>): [] {
+  assert(credentials.member(disclose(targetCredentialCommitment)), "credential not found");
+  const entry = credentials.lookup(disclose(targetCredentialCommitment));
+  const callerCommit = workerCommitment(workerSecret());
+  assert(callerCommit == entry.workerCommitment, "not the worker");
+}
