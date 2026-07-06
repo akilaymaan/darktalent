@@ -7,11 +7,7 @@ import { resolve } from 'node:path';
 
 import { getConfig } from './config.js';
 import { ensureDust } from './dust.js';
-import {
-  MidnightWalletProvider,
-  resolveDeploySeed,
-  syncWallet,
-} from './wallet.js';
+import { MidnightWalletProvider, resolveDeploySeed } from './wallet.js';
 import { buildProviders } from './providers.js';
 import {
   CompiledDarkTalentContract,
@@ -57,7 +53,8 @@ async function main() {
 
   const wallet = await MidnightWalletProvider.build(logger, envConfig, seed);
   await wallet.start();
-  await syncWallet(logger, wallet.wallet, 600_000);
+  const synced = await wallet.wallet.waitForSyncedState();
+  logger.info(`Wallet synced (isSynced=${synced.isSynced})`);
   await ensureDust(logger, wallet.wallet, wallet.unshieldedKeystore);
 
   const providers = buildProviders(wallet, zkConfigPath, config, 'deploy');
