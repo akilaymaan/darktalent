@@ -42,6 +42,8 @@ If port 6300 is in use, `yarn env:up` starts node + indexer only; keep a proof s
 
 ## Deploy to Preprod
 
+Preprod status: **currently unstable**.
+
 Fund a wallet via [Preprod faucet](https://faucet.preprod.midnight.network), then:
 
 ```bash
@@ -53,6 +55,25 @@ yarn deploy:preprod
 ```
 
 Address is written to [`deployment.json`](deployment.json) (gitignored).
+
+## Deploy commands
+
+```bash
+# Unified deploy script (uses MIDNIGHT_NETWORK)
+yarn deploy
+
+# Local undeployed network deploy
+yarn deploy:undeployed
+
+# Preprod deploy (requires funded WALLET_SEED)
+yarn deploy:preprod
+```
+
+## Current undeployed deployment
+
+- Network: `undeployed`
+- Contract address: `76adf4cd493ae8e5ce02079e7a57719c2f9a02c14c24c8dc1dd34c419e12bc1b`
+- Recorded in: [`deployment.json`](deployment.json)
 
 ## Public state vs private witness
 
@@ -86,7 +107,7 @@ darktalent/
 │   ├── config.ts
 │   ├── wallet.ts
 │   ├── providers.ts
-│   ├── deploy-preprod.ts
+│   ├── deploy.ts
 │   └── test/dark-talent.test.ts
 └── scripts/setup-l1.sh
 ```
