@@ -1,0 +1,14 @@
+node_modules/
+dist/
+deployment.json
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+leveldb-*/
+dt-private-state-*/
+midnight-level-db/
+web/dist/
+web/node_modules/
+*.tsbuildinfo
