@@ -97,37 +97,48 @@ yarn deploy:preprod
 
 ```
 darktalent/
-├── idea.md
-├── BUILD-PLAN.md
 ├── contracts/
 │   ├── dark-talent.compact
 │   ├── witnesses.ts
 │   └── managed/dark-talent/
+├── scripts/
+│   ├── setup-l1.sh
+│   └── sync-zk-assets.mjs
 ├── src/
 │   ├── config.ts
 │   ├── wallet.ts
 │   ├── providers.ts
 │   ├── deploy.ts
 │   └── test/dark-talent.test.ts
-└── scripts/setup-l1.sh
+└── web/                         # L2 Vite + React frontend
 ```
 
-## Screenshots
+## Frontend (Level 2)
 
-### `yarn compile`
+Vite + React app under [`web/`](web/) for local **undeployed** demos: storyline landing, Lace/1AM connect, deploy/join, `registerCredential` / `proveOwnership`, and an observer privacy panel.
 
-```
-Compiling 2 circuits:
-  registerCredential
-  proveOwnership
+```bash
+# Node 22, local node + indexer (proof server on :6300)
+nvm use 22
+yarn env:up
+# if port 6300 free: yarn env:up:all
+
+yarn sync:zk
+cd web && yarn install && yarn dev
+# open http://127.0.0.1:3000
 ```
 
-### `yarn deploy:preprod`
+| Route | Purpose |
+|-------|---------|
+| `/` | Storyline landing |
+| `/app` | Wallet, deploy/join, circuits, registry |
+| `/privacy` | What an observer sees |
 
-```
-Contract deployed at: <hex address>
-Wrote deployment.json
-```
+**Wallet:** Lace or 1AM extension with network `undeployed`. Connect prefers Lace, then 1AM.
+
+**Contract address storage:** `localStorage` key `dark-talent-contract`.
+
+Root helpers: `yarn web:dev`, `yarn web:build`.
 
 ## License
 
