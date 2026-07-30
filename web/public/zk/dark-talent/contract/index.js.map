@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "file": "index.js",
+  "sourceRoot": "../../../",
+  "sources": ["dark-talent.compact", "compiler/standard-library.compact"],
+  "names": [],
+  "mappings": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;EAAA;;;;;;;;;;;;;;;;MAgBA,AAAA,gBAEC;;OAAA;MAED,AAAA,oBAEC;;OAAA;MAED,AAAA,kBAiBC;;;;;cAjBiC,YAAmB;cAAE,iBAAwB;;;;;;;;;;;;;;;;;;;;;;;;;yCAA7C,YAAmB,+BAAE,iBAAwB;;;;;;;;;oDAA7C,YAAmB;oDAAE,iBAAwB;;;OAiB9E;MAED,AAAA,cAKC;;;;;cAL6B,4BAAqC;;;;;;;;;;;;;;;;;;yCAArC,4BAAqC;;;;;;;;;gDAArC,4BAAqC;;;OAKlE;;;;;;;;;;GACA;EAjDD;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;IAUA;;;;;;;;;;yEAA2D;IAC3D;;;;;;;;;yEAAwC;;;;;;;GAsCvC;ECjDD,AAAA,kBAAA;oEAAA;;;EDaA,AAAA,eAAkC;;0DAAlC,YAAkC;;;;;;;;;;;;;;GAAA;EAClC,AAAA,mBAAsC;;0DAAtC,gBAAsC;;;;;;;;;;;;;;GAAA;EAEtC,AAAA,mBAEC,CAF+B,IAAa;;mCACyB,IAAE;GACvE;EAED,AAAA,uBAEC,CAFmC,QAAiB;;mCACqB,QAAM;GAC/E;EAED,AAAA,qBAiBC;;wBAjBiC,YAAmB;wBAAE,iBAAwB;;UACvE,IAAmB;UACnB,QAA2B;UAC3B,YAAiC,4BAAH,IAAE;UAChC,YAAyC,gCAAP,QAAM;4BAEvC,YAAU,UAAS,YAAU;;4BAC7B,iBAAe,UAAS,iBAAe;;qDACtC;;;;;;;;;;;4KAA4B,YAAU;;;;0HAA3B;;UAEnB,KAAgB;IAAhB;;;;;;;;;;6FAAA,KAAgB;;;;wEAAA;UAEhB,KAAW,iBACY,YAAU;qCACL,iBAAe;sCACd,YAAU;IAHvC;;;;;;;;;;2HAA4B,YAAU;;;2HAAtC,KAAW;;;wEAAA;;GAKZ;EAED,AAAA,iBAKC,4BAL6B,4BAAqC;oDAC1D;;;;;;;;;;;2KAA4B,4BAA0B;;;;yHAA3C;;UACZ,OAAgE,2BAAxD;;;;;;;;;;;;;;uIAA4B,4BAA0B;;;iHAA3C;UACnB,cAA+C;;0CAC9C,cAAY;0CAAI,OAAK;;;GAC7B;;;;;;;;;;;;;;;;;;;;IAtCD;;;;;uCAAA;;;;;;;;;;;;;;;;4GAA2D;;;;;;uCAA3D;;;;;;;;;;;;4GAA2D;;;;;;;;;;;;;;uCAA3D;;;;;;;;;;;;;;;4GAA2D;;;;;;;;;;;;;;uCAA3D;;;;;;;;;;;;;;;;;4GAA2D;;;;;;;;;KAAA;IAC3D;qCAAA;;;;;;;;;;;0GAAwC;KAAA;;;;;;;;;;EAKxC,AAAA,gBAEC;;;;UAF+B,IAAa;;;;;;;;8CAAb,IAAa;GAE5C;EAED,AAAA,oBAEC;;;;UAFmC,QAAiB;;;;;;;;kDAAjB,QAAiB;GAEpD;;;;"
+}
