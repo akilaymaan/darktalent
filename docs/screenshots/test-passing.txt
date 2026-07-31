@@ -1,0 +1,20 @@
+fahmin@Defiance15:~/midnight/darktalent$ yarn test:local
+yarn run v1.22.22
+$ MIDNIGHT_NETWORK=undeployed yarn test
+$ NODE_OPTIONS='--experimental-vm-modules' vitest run
+
+ RUN  v3.2.4 /home/fahmin/midnight/darktalent
+
+ ✓ src/test/dark-talent.test.ts (3)
+   ✓ Dark Talent Contract (3)
+     ✓ deploys the contract
+     ✓ registers a credential with disclosed bands only
+     ✓ proves worker ownership without revealing secrets
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  03:14:28
+   Duration  47.15s (transform 387ms, setup 0ms, collect 1.76s, tests 44.89s, environment 0ms, prepare 86ms)
+
+Done in 47.98s.
+fahmin@Defiance15:~/midnight/darktalent$
