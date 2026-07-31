@@ -7,15 +7,15 @@ import { resolve } from 'node:path';
 
 import { getConfig } from './config.js';
 import { ensureDust } from './dust.js';
+import { createProviders } from './providers.js';
 import {
-  MidnightWalletProvider,
+  createWallet,
   resolveDeploySeed,
-  syncWallet,
+  waitForSyncedWallet,
 } from './wallet.js';
-import { buildProviders } from './providers.js';
 import { CompiledDarkTalentContract, zkConfigPath } from '../contracts/index.js';
+import { darkTalentPrivateStateKey } from '../contracts/constants.js';
 import { createInitialPrivateState } from '../contracts/witnesses.js';
-import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
 
 // @ts-expect-error WebSocket global assignment for apollo
 globalThis.WebSocket = WebSocket;
@@ -25,7 +25,6 @@ const logger = pino({
   transport: { target: 'pino-pretty' },
 });
 
-const PRIVATE_STATE_ID = 'DarkTalentDeployState';
 const WORKER_SECRET = new Uint8Array(32).fill(0x0a);
 const CREDENTIAL_BUNDLE = new Uint8Array(32).fill(0x0b);
 
@@ -34,19 +33,8 @@ async function main() {
   const seed = resolveDeploySeed(config.networkId);
   setNetworkId(config.networkId);
 
-  const envConfig: EnvironmentConfiguration = {
-    walletNetworkId: config.networkId,
-    networkId: config.networkId,
-    indexer: config.indexer,
-    indexerWS: config.indexerWS,
-    node: config.node,
-    nodeWS: config.nodeWS,
-    faucet: config.faucet,
-    proofServer: config.proofServer,
-  };
-
   logger.info(`Deploying on ${config.networkId}`);
-  if (config.networkId === 'preprod') {
+  if (config.networkId === 'preview' || config.networkId === 'preprod') {
     logger.info('Ensure proof server is running at http://127.0.0.1:6300');
   } else {
     logger.info('Using local endpoints (run yarn env:up if needed)');
@@ -55,16 +43,15 @@ async function main() {
     }
   }
 
-  const wallet = await MidnightWalletProvider.build(logger, envConfig, seed);
-  await wallet.start();
-  await syncWallet(logger, wallet.wallet, 600_000);
-  await ensureDust(logger, wallet.wallet, wallet.unshieldedKeystore);
+  const walletCtx = await createWallet(config, seed);
+  await waitForSyncedWallet(walletCtx.wallet, 600_000);
+  await ensureDust(walletCtx);
 
-  const providers = buildProviders(wallet, zkConfigPath, config, 'deploy');
+  const providers = createProviders(walletCtx, zkConfigPath, config, 'deploy');
 
   const deployed: any = await (deployContract as any)(providers, {
     compiledContract: CompiledDarkTalentContract,
-    privateStateId: PRIVATE_STATE_ID,
+    privateStateId: darkTalentPrivateStateKey,
     initialPrivateState: createInitialPrivateState(
       WORKER_SECRET,
       CREDENTIAL_BUNDLE,
@@ -85,7 +72,7 @@ async function main() {
   writeFileSync(outPath, JSON.stringify(deploymentRecord, null, 2));
   logger.info(`Wrote ${outPath}`);
 
-  await wallet.stop();
+  await walletCtx.wallet.stop();
 }
 
 main().catch((err) => {
