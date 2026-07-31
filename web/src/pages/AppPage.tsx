@@ -1,25 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import pino from 'pino';
 import { AppShell } from '../components/AppShell';
 import { PrivacyPanel } from './PrivacyPage';
+import { DarkTalentAPI, type CredentialRegistryEntry } from '../../../api/src/index.js';
 import {
-  createConnectedSession,
-  detectWallet,
-  type ConnectedSession,
-} from '../lib/midnight';
-import {
-  CONTRACT_STORAGE_KEY,
-  deployContract,
-  fetchRegistryState,
-  getCredentialCommitmentPreview,
+  BrowserDarkTalentManager,
+  friendlyError,
   getOrCreateSecrets,
-  getWorkerCommitmentPreview,
-  proveOwnership,
-  registerCredential,
-  ZK_PATH,
-  type CredentialRegistryEntry,
-} from '../lib/dark-talent';
-import { LOCAL_INDEXER, NETWORK_ID } from '../lib/network';
+} from '../lib/BrowserDarkTalentManager';
+import { CONTRACT_ADDRESS, INDEXER_URL, NETWORK_ID } from '../config';
 
 function truncHex(hex: string, head = 10, tail = 8): string {
   return hex.length <= head + tail + 1
@@ -28,107 +18,89 @@ function truncHex(hex: string, head = 10, tail = 8): string {
 }
 
 export function AppPage() {
-  const [session, setSession] = useState<ConnectedSession | null>(null);
-  const [contractAddress, setContractAddress] = useState<string | null>(null);
-  const [joinInput, setJoinInput] = useState('');
+  const managerRef = useRef<BrowserDarkTalentManager | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [unshieldedAddress, setUnshieldedAddress] = useState<string | null>(null);
   const [entries, setEntries] = useState<CredentialRegistryEntry[]>([]);
   const [salaryBand, setSalaryBand] = useState(7);
   const [performanceTier, setPerformanceTier] = useState(4);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const secrets = useMemo(() => getOrCreateSecrets(), []);
-  const credentialPreview = getCredentialCommitmentPreview(secrets);
-  const workerPreview = getWorkerCommitmentPreview(secrets);
 
-  useEffect(() => {
-    const stored = localStorage.getItem(CONTRACT_STORAGE_KEY);
-    if (stored) setContractAddress(stored);
+  const secrets = useMemo(() => getOrCreateSecrets(), []);
+  const previews = useMemo(() => DarkTalentAPI.commitmentPreviews(secrets), [secrets]);
+
+  const getManager = useCallback(() => {
+    if (!managerRef.current) {
+      const logger = pino({ level: 'warn', browser: { asObject: true } });
+      managerRef.current = new BrowserDarkTalentManager(logger);
+    }
+    return managerRef.current;
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!contractAddress) return;
-    const indexerUrl = session?.config.indexerUri ?? LOCAL_INDEXER;
     try {
-      const state = await fetchRegistryState(indexerUrl, contractAddress);
+      const state = await DarkTalentAPI.fetchRegistryState(
+        INDEXER_URL,
+        CONTRACT_ADDRESS,
+        NETWORK_ID,
+      );
       setEntries(state.entries);
+      setError(null);
     } catch (e) {
-      setError(String(e));
+      setError(friendlyError(e));
     }
-  }, [contractAddress, session]);
+  }, []);
 
   useEffect(() => {
     void refresh();
-    if (!contractAddress) return;
     const interval = setInterval(() => void refresh(), 15_000);
     return () => clearInterval(interval);
-  }, [refresh, contractAddress]);
+  }, [refresh]);
 
   async function onConnect() {
     setBusy(true);
     setError(null);
     setStatus(null);
     try {
-      const wallet = await detectWallet();
-      const api = await wallet.api.connect(NETWORK_ID);
-      setSession(await createConnectedSession(api, ZK_PATH, wallet.label));
-      setStatus(`Connected via ${wallet.label} (${NETWORK_ID})`);
+      const manager = getManager();
+      const session = await manager.getSession();
+      await manager.join(CONTRACT_ADDRESS);
+      setUnshieldedAddress(session.unshieldedAddress);
+      setConnected(true);
+      setStatus(`Connected on ${NETWORK_ID} — joined contract via findDeployedContract`);
     } catch (e) {
-      setError(String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
   }
 
   async function onDisconnect() {
-    if (session?.api?.disconnect) await session.api.disconnect();
-    setSession(null);
-    setStatus('Disconnected');
-  }
-
-  async function onDeploy() {
-    if (!session) return;
     setBusy(true);
-    setError(null);
-    setStatus('Deploying…');
     try {
-      const addr = await deployContract(session);
-      setContractAddress(addr);
-      localStorage.setItem(CONTRACT_STORAGE_KEY, addr);
-      setStatus(`Deployed ${addr}`);
-      await refresh();
-    } catch (e) {
-      setError(String(e));
-      setStatus(null);
-    } finally {
-      setBusy(false);
+      await getManager().disconnect();
+    } catch {
+      // ignore disconnect errors
     }
-  }
-
-  function onJoin() {
-    const addr = joinInput.trim().toLowerCase();
-    if (!/^[0-9a-f]{64}$/.test(addr)) {
-      setError('Contract address must be 64 hex characters.');
-      return;
-    }
-    setContractAddress(addr);
-    localStorage.setItem(CONTRACT_STORAGE_KEY, addr);
-    setJoinInput('');
-    setError(null);
-    setStatus(`Joined ${addr}`);
+    setConnected(false);
+    setUnshieldedAddress(null);
+    setStatus('Disconnected');
+    setBusy(false);
   }
 
   async function onRegister() {
-    if (!session || !contractAddress) return;
     setBusy(true);
     setError(null);
     setStatus('Proving registerCredential…');
     try {
-      await registerCredential(session, contractAddress, salaryBand, performanceTier);
+      const api = await getManager().join(CONTRACT_ADDRESS);
+      await api.registerCredential(salaryBand, performanceTier);
       setStatus('registerCredential submitted. Bundle stayed local; bands disclosed.');
       await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(friendlyError(e));
       setStatus(null);
     } finally {
       setBusy(false);
@@ -136,16 +108,15 @@ export function AppPage() {
   }
 
   async function onProve(commitment: string) {
-    if (!session || !contractAddress) return;
     setBusy(true);
     setError(null);
     setStatus('Proving proveOwnership…');
     try {
-      await proveOwnership(session, contractAddress, commitment);
+      const api = await getManager().join(CONTRACT_ADDRESS);
+      await api.proveOwnership(commitment);
       setStatus('Ownership proven without revealing worker secret.');
-      await refresh();
     } catch (e) {
-      setError(String(e));
+      setError(friendlyError(e));
       setStatus(null);
     } finally {
       setBusy(false);
@@ -160,30 +131,25 @@ export function AppPage() {
             Credential registry
           </h1>
           <p style={{ color: 'var(--muted)', marginTop: '0.5rem', maxWidth: '54ch' }}>
-            Lace / 1AM on local undeployed. Deploy or join, then call{' '}
-            <code>registerCredential</code> and <code>proveOwnership</code>.
+            Lace / 1AM on <code>{NETWORK_ID}</code>. Connect your wallet to join the deployed contract,
+            then register credentials and prove ownership.
           </p>
         </header>
 
         <section className="panel" style={{ marginBottom: '1.25rem' }}>
           <div className="row">
-            {!session ? (
+            {!connected ? (
               <button type="button" className="btn btn--primary" onClick={() => void onConnect()} disabled={busy}>
                 Connect Lace / 1AM
               </button>
             ) : (
               <>
                 <span className="status-chip">
-                  {session.walletLabel} · {truncHex(session.unshieldedAddress, 12, 8)}
+                  {unshieldedAddress ? truncHex(unshieldedAddress, 12, 8) : 'Connected'}
                 </span>
                 <button type="button" className="btn btn--danger" onClick={() => void onDisconnect()} disabled={busy}>
                   Disconnect
                 </button>
-                {!contractAddress && (
-                  <button type="button" className="btn btn--ghost" onClick={() => void onDeploy()} disabled={busy}>
-                    Deploy undeployed
-                  </button>
-                )}
               </>
             )}
             <Link className="btn btn--ghost" to="/privacy">
@@ -198,34 +164,13 @@ export function AppPage() {
         </section>
 
         <section className="panel" style={{ marginBottom: '1.25rem' }}>
-          <h2 style={{ fontSize: '1rem' }}>Join existing contract</h2>
-          <div className="row">
-            <input
-              value={joinInput}
-              onChange={(e) => setJoinInput(e.target.value)}
-              placeholder="64-char contract address"
-              style={{
-                flex: 1,
-                minWidth: 240,
-                background: 'var(--ink)',
-                color: 'var(--text)',
-                border: '1px solid var(--line)',
-                borderRadius: 'var(--radius)',
-                padding: '0.65rem 0.75rem',
-              }}
-            />
-            <button type="button" className="btn btn--ghost" onClick={onJoin} disabled={busy}>
-              Use address
-            </button>
-          </div>
-          {contractAddress && (
-            <p className="mono" style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 0 }}>
-              Active: {contractAddress}
-            </p>
-          )}
+          <h2 style={{ fontSize: '1rem' }}>Contract</h2>
+          <p className="mono" style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 0 }}>
+            {CONTRACT_ADDRESS}
+          </p>
         </section>
 
-        {session && contractAddress && (
+        {connected && (
           <>
             <section className="panel" style={{ marginBottom: '1.25rem' }}>
               <h2 style={{ fontSize: '1rem' }}>Register credential</h2>
@@ -267,8 +212,8 @@ export function AppPage() {
               <PrivacyPanel
                 salaryBand={salaryBand}
                 performanceTier={performanceTier}
-                credentialPreview={credentialPreview}
-                workerPreview={workerPreview}
+                credentialPreview={previews.credential}
+                workerPreview={previews.worker}
               />
             </section>
 

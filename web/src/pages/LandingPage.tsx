@@ -120,9 +120,10 @@ export function LandingPage() {
         </section>
 
         <section className="section">
-          <h2>Local undeployed demo</h2>
+          <h2>Preview testnet</h2>
           <p className="lead">
-            Connect Lace or 1AM on network <code>undeployed</code>, deploy or join a contract, then register and prove.
+            Connect Lace or 1AM on network <code>preview</code>, then register credentials and prove ownership against
+            the deployed contract.
           </p>
           <Link className="btn btn--primary" to="/app">
             Launch app
