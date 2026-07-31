@@ -2,7 +2,8 @@
 
 Privacy-first human capital protocol on [Midnight Network](https://midnight.network). Workers register ZK-verified credential commitments — salary history and performance scores stay in private witnesses. Only coarse eligibility bands and cryptographic commitments appear on-chain.
 
-**Live dApp (Preview):** [https://darktalent.vercel.app](https://darktalent.vercel.app)
+**Live dApp (Preview):** [https://darktalent.vercel.app](https://darktalent.vercel.app)  
+**Live demo video:** [Watch on YouTube](https://youtu.be/xxzEURa5_jc)
 
 | Level | Codename | Status |
 |-------|----------|--------|
@@ -30,6 +31,7 @@ Privacy-first human capital protocol on [Midnight Network](https://midnight.netw
 |-------|--------|
 | Network | `preview` |
 | Frontend | [darktalent.vercel.app](https://darktalent.vercel.app) |
+| Demo video | [YouTube](https://youtu.be/xxzEURa5_jc) |
 | Contract address | `8375f9eb52dece575ef90ee4f9b37c537299b5a56ba7af257b7dba2539d11bf7` |
 | Indexer | `https://indexer.preview.midnight.network/api/v4/graphql` |
 | ZK assets | `/zk/dark-talent` |
