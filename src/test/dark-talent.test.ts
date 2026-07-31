@@ -9,12 +9,13 @@ import type { ContractAddress } from '@midnight-ntwrk/compact-runtime';
 import pino from 'pino';
 
 import { getConfig } from '../config.js';
+import { ensureDust } from '../dust.js';
+import { createProviders, type DarkTalentProviders } from '../providers.js';
 import {
-  MidnightWalletProvider,
   GENESIS_WALLET_SEED,
-  syncWallet,
+  createWallet,
+  waitForSyncedWallet,
 } from '../wallet.js';
-import { buildProviders, type DarkTalentProviders } from '../providers.js';
 import {
   CompiledDarkTalentContract,
   ledger,
@@ -22,14 +23,11 @@ import {
   zkConfigPath,
 } from '../../contracts/index.js';
 import { createInitialPrivateState } from '../../contracts/witnesses.js';
-import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
 
 // @ts-expect-error WebSocket global assignment for apollo
 globalThis.WebSocket = WebSocket;
 
-const ALICE_SEED = GENESIS_WALLET_SEED;
 const ALICE_PRIVATE_STATE_ID = 'AliceDarkTalentState';
-
 const WORKER_SECRET = new Uint8Array(32).fill(0x01);
 const CREDENTIAL_BUNDLE = new Uint8Array(32).fill(0x02);
 const SALARY_BAND = 7;
@@ -41,7 +39,7 @@ const logger = pino({
 });
 
 describe('Dark Talent Contract', () => {
-  let aliceWallet: MidnightWalletProvider;
+  let walletCtx: Awaited<ReturnType<typeof createWallet>>;
   let aliceProviders: DarkTalentProviders;
   let contractAddress: ContractAddress;
   let expectedCredentialCommitment: Uint8Array;
@@ -62,33 +60,18 @@ describe('Dark Talent Contract', () => {
       CREDENTIAL_BUNDLE,
     );
 
-    const envConfig: EnvironmentConfiguration = {
-      walletNetworkId: config.networkId,
-      networkId: config.networkId,
-      indexer: config.indexer,
-      indexerWS: config.indexerWS,
-      node: config.node,
-      nodeWS: config.nodeWS,
-      faucet: config.faucet,
-      proofServer: config.proofServer,
-    };
+    walletCtx = await createWallet(config, GENESIS_WALLET_SEED);
+    await waitForSyncedWallet(walletCtx.wallet, 600_000);
+    await ensureDust(walletCtx);
 
-    aliceWallet = await MidnightWalletProvider.build(
-      logger,
-      envConfig,
-      ALICE_SEED,
-    );
-    await aliceWallet.start();
-    await syncWallet(logger, aliceWallet.wallet, 600_000);
-
-    aliceProviders = buildProviders(aliceWallet, zkConfigPath, config);
+    aliceProviders = createProviders(walletCtx, zkConfigPath, config, 'test');
     logger.info('Providers initialized. Ready to test!');
   });
 
   afterAll(async () => {
-    if (aliceWallet) {
-      logger.info('Stopping Alice wallet...');
-      await aliceWallet.stop();
+    if (walletCtx) {
+      logger.info('Stopping wallet...');
+      await walletCtx.wallet.stop();
     }
   });
 
