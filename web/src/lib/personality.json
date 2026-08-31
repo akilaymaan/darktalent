@@ -1,0 +1,17 @@
+{
+  "id": "swiss-modernist",
+  "label": "Swiss Modernist",
+  "primary": "#E63946",
+  "secondary": "#1D3557",
+  "ink": "#0A0A0A",
+  "paper": "#FFFFFF",
+  "accent": "#F4A261",
+  "font": "'Helvetica Neue', 'Inter', system-ui",
+  "rules": "8pt grid, asymmetric typography, big numbers, hairline rules, no shadows, no rounded corners, all-grid alignment",
+  "mood": "clinical, authoritative, archive-grade",
+  "best_for": [
+    "aletheia",
+    "nullpoint",
+    "chronosplit"
+  ]
+}
